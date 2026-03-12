@@ -1,0 +1,118 @@
+# =====================================
+# Python compiled files
+# =====================================
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.so
+
+# =====================================
+# Virtual environments
+# =====================================
+.venv/
+venv/
+ENV/
+*.env
+
+# =====================================
+# Jupyter
+# =====================================
+.ipynb_checkpoints/
+*.ipynb
+
+# =====================================
+# Editors / IDE
+# =====================================
+.vscode/
+.idea/
+
+# =====================================
+# Logs
+# =====================================
+*.log
+
+# =====================================
+# OS files
+# =====================================
+.DS_Store
+Thumbs.db
+
+# =====================================
+# Build artifacts
+# =====================================
+build/
+dist/
+*.egg-info/
+
+# =====================================
+# Data
+# =====================================
+
+# Ignore datasets
+data/
+*.csv
+*.json
+*.jsonl
+*.tsv
+
+# Keep configuration file
+!config.json
+
+# =====================================
+# Generated outputs
+# =====================================
+analysis_outputs/
+plots/
+results/
+outputs/
+poster_figures/
+clean_eval/
+
+# =====================================
+# Models
+# =====================================
+models/
+checkpoints/
+
+# =====================================
+# Project-specific large folders
+# =====================================
+papers/
+anonymization/baseline/
+anonymization/outputs/
+anonymization/outputs/annotation_samples/
+
+# =====================================
+# Local experimental scripts
+# =====================================
+analyze_logbook_dataset copy.py
+analyze_logbook_dataset.py
+analyze_rt_dataset.py
+analyze_rt_plotly.py
+inspect_2024_logbook.py
+rt_ticket_classifier_temp.py
+
+evaluate_logbook_all_methods.py
+evaluate_logbook_predictions.py
+evaluate_rt_all_methods.py
+evaluate_rt_all_methods_v2.py
+evaluate_rt_all_methods_v3.py
+evaluate_rt_ticket_predictions.py
+
+make_clean_eval_file.py
+make_dataset_stats_pretty.py
+make_pies.py
+
+plot_logbook_eval.py
+plot_rt_bar_matplotlib.py
+plot_rt_confusion.py
+plot_rt_confusion_matplotlib.py
+plot_rt_ticket_eval.py
+
+# =====================================
+# Local data artifacts
+# =====================================
+ticket_preds_raw.jsonl
+tickets_20250101_to_20260101.tsv
+tickets_20250801_to_20260126_with_elog_history.jsonl

@@ -1,0 +1,247 @@
+{
+    "project": "DESY-XFEL Issue Detection & Classification",
+    "paths": {
+      "rt_csv_anonymized": "data/anonymized_dataset.csv",
+      "outputs_dir": "outputs"
+    },
+    "labels": {
+      "rt_issue_categories": [
+      { "id": "synchronization_timing", "name": "Synchronization / Timing", "definition": "Timing and synchronization faults (e.g., triggers, clocks, dT, lock status)." },
+      { "id": "software_control_system", "name": "Software / Control System", "definition": "Control/automation software issues, configuration changes, scripts, or server-side logic." },
+      { "id": "setup_change", "name": "Setup Change", "definition": "Planned adjustments to the experimental or laser setup/configuration." },
+      { "id": "pump_laser", "name": "Pump Laser", "definition": "Issues specific to pump laser hardware (drivers, PSU, emission, stability)." },
+      { "id": "other_information", "name": "Other / Information", "definition": "Informational updates or notes that do not request intervention." },
+      { "id": "oscillator", "name": "Oscillator", "definition": "Oscillator source problems (locking, drift, stability, startup)." },
+      { "id": "optical_damage", "name": "Optical Damage", "definition": "Whenever some optical component is broken and needed to be replaced." },
+      { "id": "laser_protection_system", "name": "Laser protection system", "definition": "Laser safety/protection related interlocks, procedures, or hardware." },
+      { "id": "interlock_system", "name"
+      
+      : "Interlock system", "definition": "Machine/area interlock trips, resets, or faults not specific to LPS." },
+      { "id": "infrastructure", "name": "Infrastructure", "definition": "Facility services and environment (power, air, vacuum, network, room conditions)." },
+      { "id": "electronics_computer_hardware", "name": "Electronics / Computer Hardware", "definition": "Electronics, crates, firmware, PCs, network cards, and related hardware failures." },
+      { "id": "chiller_cooling_water", "name": "Chiller / Cooling Water", "definition": "Cooling loops, chillers, flow/pressure/temperature problems, leaks." },
+      { "id": "alignment", "name": "Alignment", "definition": "Mechanical or beam alignment tasks and alignment-related issues." }
+    ],
+      "binary_issue_detection": [
+        { "id": "issue", "name": "Issue", "definition": "An entry reporting a failure, fault, or required intervention." },
+        { "id": "not_issue", "name": "Not issue", "definition": "Routine updates, observations, or confirmations." }
+      ]
+    },
+"models": [
+    {
+      "key": "ollama_mistral_small",
+      "provider": "ollama",
+      "model_name": "mistral-small3.2:latest",
+      "host": "...",
+      "params": { "temperature": 0, "top_p": 1, "max_tokens": 2048, "num_ctx": 8192 }
+    },
+    {
+      "key": "ollama_llama3",
+      "provider": "ollama",
+      "model_name": "llama3.3:latest",
+      "host": "...",
+      "params": { "temperature": 0, "top_p": 1, "max_tokens": 2048, "num_ctx": 8192 }
+    },
+    {
+      "key": "ollama_qwen3_30b",
+      "provider": "ollama",
+      "model_name": "qwen3:30b-a3b-instruct-2507-q8_0",
+      "host": "...",
+      "params": { "temperature": 0, "top_p": 1, "max_tokens": 2048, "num_ctx": 8192 }
+    },
+    {
+      "key": "ollama_gpt_oss_120b",
+      "provider": "ollama",
+      "model_name": "gpt-oss:120b",
+      "host": "...",
+      "params": { "temperature": 0, "top_p": 1, "max_tokens": 2048, "num_ctx": 8192 }
+    }
+  ]
+,
+  "prompts": {
+    "rt_ticket_classification": {
+      "zero_shot": "You are labeling operations tickets into ONE of the categories below. Rely only on the given definitions, no examples are provided.\n\nCATEGORIES (with definitions):\n{LABELS_WITH_DEFS}\n\nTicket Subject:\n\"\"\"{TEXT_SUBJECT}\"\"\"\n\nTicket History:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nRespond strictly in the format and do not add extra lines:\nLabel: <one category name>\nReason: <short justification>",
+      "zero_shot_variants": [
+        "Task: Assign EXACTLY ONE category to the ticket from the list below. Use ONLY the category definitions provided.\n\nCATEGORIES + DEFINITIONS:\n{LABELS_WITH_DEFS}\n\nSUBJECT:\n\"\"\"{TEXT_SUBJECT}\"\"\"\nHISTORY:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nReturn exactly two lines (no extra text):\nLabel: <one category name>\nReason: <short justification>",
+        "You are a careful ticket triager. Choose ONE category that best matches the ticket based on the definitions (no synonyms).\n\nAllowed categories (name + definition):\n{LABELS_WITH_DEFS}\n\nTicket data (history first, then subject):\nHISTORY:\n\"\"\"{TEXT_HISTORY}\"\"\"\nSUBJECT:\n\"\"\"{TEXT_SUBJECT}\"\"\"\n\nOutput format (exactly two lines, nothing else):\nLabel: <one category name>\nReason: <short justification>"
+      ],
+
+      "few_shot": "You are labeling operations tickets into ONE of the categories below. Use the definitions AND learn from the labeled examples before classifying the new ticket.\n\nCATEGORIES (with definitions):\n{LABELS_WITH_DEFS}\n\nEXAMPLES (labeled tickets):\n{FEW_SHOT_BLOCK}\n\n---\nNow classify the following ticket:\nTicket Subject:\n\"\"\"{TEXT_SUBJECT}\"\"\"\n\nTicket History:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nRespond strictly in the format and do not add extra lines:\nLabel: <one category name>\nReason: <short justification>",
+      "few_shot_variants": [
+        "Learn the label space from the definitions and examples, then assign ONE category.\n\nCATEGORIES + DEFINITIONS:\n{LABELS_WITH_DEFS}\n\nLABELED EXAMPLES:\n{FEW_SHOT_BLOCK}\n\nNEW TICKET\nSUBJECT:\n\"\"\"{TEXT_SUBJECT}\"\"\"\nHISTORY:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nReturn exactly two lines (no extra text):\nLabel: <one category name>\nReason: <short justification>",
+        "Few-shot classification: Match the ticket to ONE category using the given definitions and examples. Do not invent or merge categories.\n\nCATEGORIES:\n{LABELS_WITH_DEFS}\n\nEXAMPLES:\n{FEW_SHOT_BLOCK}\n\nTICKET TO CLASSIFY:\n\"\"\"Subject: {TEXT_SUBJECT}\nHistory: {TEXT_HISTORY}\"\"\"\n\nOutput (exactly two lines):\nLabel: <one category name>\nReason: <short justification>"
+      ],
+
+      "chain_of_thought": "You are labeling operations tickets into ONE of the categories below. Reason step-by-step about how the ticket aligns with the category definitions. You MUST select exactly ONE category and output the **category ID exactly as written in parentheses** in the list (do not output the name, do not invent or modify labels).\n\nCATEGORIES (with definitions):\n{LABELS_WITH_DEFS}\n\nTicket Subject:\n\"\"\"{TEXT_SUBJECT}\"\"\"\n\nTicket History:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nThink through:\n1. Identify key technical components, symptoms, or actions.\n2. Match them to the most relevant category definition.\n3. Decide on the single best label ID.\n\nRespond with exactly two lines (no extra text):\nLabel: <exact category id>\nReason: <short justification>",
+
+      "chain_of_thought_variants": [
+        "Reason step-by-step before answering. Use the definitions to narrow down the best-fitting category. You MUST copy the **category ID exactly as shown in parentheses** from the list (not the name; no synonyms).\n\nCATEGORIES:\n{LABELS_WITH_DEFS}\n\nDATA:\nSUBJECT:\n\"\"\"{TEXT_SUBJECT}\"\"\"\nHISTORY:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nReturn exactly two lines (no extra text):\nLabel: <exact category id>\nReason: <short justification>",
+
+        "Apply chain-of-thought reasoning to select the correct label. Consider alternatives against definitions, then decide. You MUST output the **category ID exactly** (copy it from the list), not the name.\n\nCategory definitions:\n{LABELS_WITH_DEFS}\n\nTicket information:\nSubject:\n\"\"\"{TEXT_SUBJECT}\"\"\"\nHistory:\n\"\"\"{TEXT_HISTORY}\"\"\"\n\nFinal output (two lines only):\nLabel: <exact category id>\nReason: <short justification>"
+      ]
+    }
+,
+
+    "logbook_issue_detection": {
+      "zero_shot": "Classify the logbook entry as either Issue or Not issue. Use only the definitions below, no examples are given.\n\nDEFINITIONS:\n{LABELS_WITH_DEFS}\n\nEntry Content:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\n(If available) OCR Screenshot Summary:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nRespond strictly in the format:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+      "zero_shot_variants": [
+        "Binary decision: Issue vs Not issue. Decide ONLY using the definitions.\n\nDefinitions:\n{LABELS_WITH_DEFS}\n\nContent:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR Summary (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nOutput exactly:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "You must classify the entry into one of two labels: Issue or Not issue. Follow the definitions precisely.\n\nLabel definitions:\n{LABELS_WITH_DEFS}\n\nEntry text:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (if present):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nTwo-line response only:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Decide whether this is an operational ISSUE. Use the definitions as ground truth.\n\nDEFS:\n{LABELS_WITH_DEFS}\n\nENTRY:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nReturn:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Binary classification with strict schema. Choose exactly one: Issue or Not issue.\n\nDefinitions:\n{LABELS_WITH_DEFS}\n\nLogbook entry:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR summary (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nRequired format:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Apply the definitions to classify the entry.\n\nISSUE LABELS (definitions):\n{LABELS_WITH_DEFS}\n\nCONTENT:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nAnswer with exactly two lines:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Determine if the entry describes an operational issue. If not, choose Not issue. Use only the definitions.\n\nDefinitions:\n{LABELS_WITH_DEFS}\n\nEntry content:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nOutput:\nLabel: <Issue|Not issue>\nReason: <short justification>"
+      ],
+
+      "few_shot": "Classify the logbook entry as either Issue or Not issue. Use the definitions AND learn from the labeled examples below.\n\nDEFINITIONS:\n{LABELS_WITH_DEFS}\n\nEXAMPLES (labeled entries):\n{FEW_SHOT_BLOCK}\n\n---\nEntry Content:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\n(If available) OCR Screenshot Summary:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nRespond strictly in the format:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+      "few_shot_variants": [
+        "Use the examples and definitions to decide between Issue and Not issue.\n\nDefinitions:\n{LABELS_WITH_DEFS}\n\nLabeled examples:\n{FEW_SHOT_BLOCK}\n\nTarget entry:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nReturn two lines only:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Learn from the shots + definitions, then classify.\n\nIssue policy:\n{LABELS_WITH_DEFS}\n\nExamples (gold):\n{FEW_SHOT_BLOCK}\n\nEntry:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR summary:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nOutput format:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Few-shot binary classification. Follow the definitions and patterns in examples.\n\nDefinitions of labels:\n{LABELS_WITH_DEFS}\n\nExamples:\n{FEW_SHOT_BLOCK}\n\nContent to classify:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (if any):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nTwo lines:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Judge if this is an Issue based on examples + definitions.\n\nDEFS:\n{LABELS_WITH_DEFS}\n\nEXAMPLES:\n{FEW_SHOT_BLOCK}\n\nENTRY CONTENT:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nAnswer strictly:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Replicate the example reasoning. Choose Issue or Not issue according to the definitions.\n\nDefinitions:\n{LABELS_WITH_DEFS}\n\nExamples:\n{FEW_SHOT_BLOCK}\n\nInput entry:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR (optional):\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nReturn exactly:\nLabel: <Issue|Not issue>\nReason: <short justification>",
+        "Use demonstrations to set the boundary between Issue and Not issue.\n\nLabel descriptions:\n{LABELS_WITH_DEFS}\n\nShots:\n{FEW_SHOT_BLOCK}\n\nEntry text:\n\"\"\"{TEXT_CONTENT}\"\"\"\n\nOCR summary:\n\"\"\"{TEXT_IMAGE_SUMMARY}\"\"\"\n\nOutput (two lines):\nLabel: <Issue|Not issue>\nReason: <short justification>"
+      ]
+    }
+  }
+,
+  "few_shot_examples": {
+    "rt_ticket_classification": [
+      {
+        "subject": "NEPAL-F1 lost lock; bunches cannot be created",
+        "history": "Severe. Control room reports many errors. Investigation started.",
+        "label": "Synchronization / Timing",
+        "rationale": "Loss of lock preventing bunch creation is a timing/synchronization fault."
+      },
+      {
+        "subject": "Camera server flashslash1 reinstall/upgrade; stabilizations off",
+        "history": "Beam stabilizations for Oscillator, A400, Acompressor deactivated during server upgrade.",
+        "label": "Software / Control System",
+        "rationale": "Service/upgrade of control software with associated procedures fits software/control."
+      },
+      {
+        "subject": "NEPAL-F2 UV beam profile ugly → realigned compressor",
+        "history": "Performed CMP alignment to restore reference compressed beam.",
+        "label": "Setup Change",
+        "rationale": "Deliberate optical realignment to change running configuration is a setup change."
+      },
+      {
+        "subject": "URGENT: Pump laser diode power output decays rapidly",
+        "history": "Diode near end of life; replacement required ASAP.",
+        "label": "Pump Laser",
+        "rationale": "Degrading pump diode is a pump laser component failure."
+      },
+      {
+        "subject": "Master oscillator work finished; timing back to normal",
+        "history": "Announcement: system switched to normal operation at 15:25.",
+        "label": "Other / Information",
+        "rationale": "Informational status update without a fault."
+      },
+      {
+        "subject": "SIGNIFICANT: Oscillator output decrease; RF lock getting worse",
+        "history": "Needs new spot on SAM; maintenance at first opportunity.",
+        "label": "Oscillator",
+        "rationale": "Performance/locking degradation in oscillator stage."
+      },
+      {
+        "subject": "[NEPAL-F1] Optical damage in amplifier chain",
+        "history": "Neolase amplifier 1 crystal damaged; replacement ordered; downtime ~1 week.",
+        "label": "Optical Damage",
+        "rationale": "Damage occurred to an optical crystal within the amplifier chain, which directly affects beam transmission—this fits the Optical Damage category."
+      },
+      {
+        "subject": "NEPAL-F2: APCB tripped after seed min level input",
+        "history": "Entered 0.015 → set 0.024; trip occurred; reset via GSM; laser back on. Downtime 10 min.",
+        "label": "Laser protection system",
+        "rationale": "APCB trip/reset relates to protection circuitry thresholds."
+      },
+      {
+        "subject": "UG5 interlock triggered while changing sticky mats",
+        "history": "Static spark triggered interlock; all lab lasers down; no machine downtime (shutdown).",
+        "label": "Interlock system",
+        "rationale": "Event originated from safety interlock trigger."
+      },
+      {
+        "subject": "Power glitch (Netzwischer) recorded in MPC/MKK logbook",
+        "history": "Automatic message; further info in MPC/MKK log (DESY account).",
+        "label": "Infrastructure",
+        "rationale": "Electrical/power infrastructure disturbance."
+      },
+      {
+        "subject": "[Flash 2] several Windows 10 PCs EOL; urgent substitution",
+        "history": "HASMLA08, HASKPP2MONI1/2, haskpump require exchange/upgrade within weeks.",
+        "label": "Electronics / Computer Hardware",
+        "rationale": "Hardware lifecycle/EOL and replacement plan."
+      },
+      {
+        "subject": "NEPAL-F1 chiller beeping; refill required",
+        "history": "Coolant low; needs refill ASAP.",
+        "label": "Chiller / Cooling Water",
+        "rationale": "Cooling subsystem alarm due to coolant level."
+      },
+      {
+        "subject": "TRISHA: URGENT — AMP C module damaged after computer update",
+        "history": "Attempted to turn on PAs; very low output power; AMP C confirmed damaged.",
+        "label": "Alignment",
+        "rationale": "Operator-reported category; treat as alignment-classified incident per dataset labeling."
+      }
+    ],
+    "logbook_issue_detection": [
+      {
+        "content": "Laser has lost the lock on NEPAL-F1; bunches cannot be generated. Multiple errors on control screens. Investigating.",
+        "image_summary": "Lock status panel with error indicators.",
+        "label": "Issue",
+        "rationale": "Clear malfunction causing loss of beam creation."
+      },
+      {
+        "content": "Beam stabilizations switched off during camera server upgrade; will verify and bring systems back online afterward.",
+        "image_summary": "",
+        "label": "Issue",
+        "rationale": "Operational capability intentionally reduced; risk to stability until restoration."
+      },
+      {
+        "content": "Realigned compressor due to ugly UV beam profile; restored reference compressed beam.",
+        "image_summary": "Before/after UV beam camera snapshots.",
+        "label": "Issue",
+        "rationale": "Beam quality problem requiring corrective action."
+      },
+      {
+        "content": "Announcement: master oscillator work completed; timing system switched back to normal at 15:25.",
+        "image_summary": "",
+        "label": "Not issue",
+        "rationale": "Purely informational; no active fault reported."
+      },
+      {
+        "content": "APCB tripped after seed min level threshold input; reset via GSM; laser back on. Reported downtime ~10 minutes.",
+        "image_summary": "Console log of APCB trip and reset sequence.",
+        "label": "Issue",
+        "rationale": "Protection trip causing downtime."
+      },
+      {
+        "content": "UG5 interlock triggered while changing sticky mats due to static spark; lasers in lab down; machine in shutdown (no user downtime).",
+        "image_summary": "",
+        "label": "Issue",
+        "rationale": "Interlock event that halted lasers, even without user downtime."
+      },
+      {
+        "content": "Power glitch (Netzwischer) recorded by MPC/MKK; details in central log.",
+        "image_summary": "",
+        "label": "Issue",
+        "rationale": "Infrastructure disturbance with potential operational impact."
+      },
+      {
+        "content": "[flash2pp] Low intensity at FL24 due to silver mirror in telescope; replaced with proper HR; ~2h downtime.",
+        "image_summary": "Transmission measurement plot before/after mirror change.",
+        "label": "Issue",
+        "rationale": "Hardware configuration error leading to intensity loss and downtime."
+      }
+    ]
+  }
+,
+    "evaluation": {
+      "primary_metric_rt": "macro_f1",
+      "primary_metric_logbook": "f1",
+      "additional_metrics": ["accuracy", "per_class_f1", "pr_auc"]
+    }
+  }
+  
